@@ -1,0 +1,156 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum BlockchainStatus {
+  PENDING
+  REGISTERED
+  ERROR
+}
+
+enum ChatbotSource {
+  OPENROUTER
+  FALLBACK
+}
+
+model User {
+  id        String   @id @default(uuid())
+  fullName  String
+  email     String   @unique
+  password  String
+  role      UserRole @default(USER)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  progress     Progress[]
+  certificates Certificate[]
+  chatbotLogs  ChatbotLog[]
+
+  @@map("users")
+}
+
+model Module {
+  id          String   @id @default(uuid())
+  title       String
+  description String
+  order       Int
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  lessons   Lesson[]
+  questions QuizQuestion[]
+  progress  Progress[]
+  knowledge ChatbotKnowledge[]
+
+  @@map("modules")
+}
+
+model Lesson {
+  id        String   @id @default(uuid())
+  moduleId  String
+  title     String
+  content   String
+  keywords  String[]
+  duration  Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  module Module @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+
+  @@map("lessons")
+}
+
+model QuizQuestion {
+  id            String   @id @default(uuid())
+  moduleId      String
+  question      String
+  correctAnswer String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  module  Module       @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  options QuizOption[]
+
+  @@map("quiz_questions")
+}
+
+model QuizOption {
+  id         String   @id @default(uuid())
+  questionId String
+  text       String
+  createdAt  DateTime @default(now())
+
+  question QuizQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@map("quiz_options")
+}
+
+model Progress {
+  id          String    @id @default(uuid())
+  userId      String
+  moduleId    String
+  score       Int       @default(0)
+  completed   Boolean   @default(false)
+  completedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  module Module @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, moduleId])
+  @@map("progress")
+}
+
+model Certificate {
+  id               String           @id @default(uuid())
+  userId           String
+  courseTitle      String
+  certificateHash  String           @unique
+  blockchainStatus BlockchainStatus @default(PENDING)
+  txHash           String?
+  issuedAt         DateTime         @default(now())
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, courseTitle])
+  @@map("certificates")
+}
+
+model ChatbotKnowledge {
+  id        String   @id @default(uuid())
+  moduleId  String?
+  keywords  String[]
+  answer    String
+  language  String   @default("kk")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  module Module? @relation(fields: [moduleId], references: [id], onDelete: SetNull)
+
+  @@map("chatbot_knowledge")
+}
+
+model ChatbotLog {
+  id        String        @id @default(uuid())
+  userId    String?
+  question  String
+  answer    String
+  source    ChatbotSource
+  createdAt DateTime      @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@map("chatbot_logs")
+}
