@@ -11,6 +11,7 @@ const quizzesRoutes = require("./modules/quizzes/quizzes.routes");
 const progressRoutes = require("./modules/progress/progress.routes");
 const certificatesRoutes = require("./modules/certificates/certificates.routes");
 const chatbotRoutes = require("./modules/chatbot/chatbot.routes");
+const hashRoutes = require("./modules/hash/hash.routes");
 const errorMiddleware = require("./middlewares/error.middleware");
 
 const app = express();
@@ -35,6 +36,7 @@ app.use("/api/quizzes", quizzesRoutes);
 app.use("/api/progress", progressRoutes);
 app.use("/api/certificates", certificatesRoutes);
 app.use("/api/chat", chatbotRoutes);
+app.use("/api/hash", hashRoutes);
 
 app.use(errorMiddleware);
 
